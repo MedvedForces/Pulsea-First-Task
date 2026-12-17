@@ -55,6 +55,12 @@ curl.exe --% http://127.0.0.1:8000/clients/1
 curl.exe --% http://127.0.0.1:8000/clients/1/visits
 ```
 
+Найти клиента по телефону (`+` в номере передаётся как `%2B`):
+
+```powershell
+curl.exe --% http://127.0.0.1:8000/clients?phone=%2B79991234567
+```
+
 ## Тесты
 
 ```powershell

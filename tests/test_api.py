@@ -82,7 +82,22 @@ def test_plans_are_created_at_startup(client: TestClient): #корректно �
     assert [plan["id"] for plan in response.json()] == [1, 2, 3]
 
 
-def test_membership_is_inactive_after_expiration_date(): # Проверка дэдлана абонемента
+def test_find_client_by_phone(client: TestClient):
+    client_id = register(client)
+    client.post(f"/clients/{client_id}/memberships", json={"plan_id": 1})
+
+    response = client.get("/clients", params={"phone": "+79991234567"})
+    missing = client.get("/clients", params={"phone": "+79991234568"})
+    invalid = client.get("/clients", params={"phone": "not-a-phone"})
+
+    assert response.status_code == 200
+    assert response.json()["id"] == client_id
+    assert response.json()["active_membership"]["plan_name"] == "Разовое"
+    assert missing.status_code == 404
+    assert invalid.status_code == 422
+
+
+def test_membership_is_inactive_after_expiration_date(): # Проверка дэдлайна абонемента
     purchase_date = date(2026, 1, 1)
     membership = Membership(
         plan=Plan(duration_days=7),

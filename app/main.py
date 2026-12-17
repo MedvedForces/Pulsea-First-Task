@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -16,6 +16,7 @@ from app.schemas import (
     MembershipCreate,
     MembershipRead,
     PlanRead,
+    PHONE_PATTERN,
     VisitHistoryRead,
     VisitRead,
 )
@@ -70,6 +71,16 @@ def active_membership_response(membership: Membership) -> ActiveMembershipDetail
     )
 
 
+def client_response(client: Client) -> ClientRead:
+    membership = active_membership_for(client, utc_now().date())
+    return ClientRead(
+        id=client.id,
+        name=client.name,
+        phone=client.phone,
+        active_membership=active_membership_response(membership) if membership else None,
+    )
+
+
 def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
     engine, session_factory = create_database(database_url)
 
@@ -115,6 +126,23 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
             active_membership=None,
         )
 
+    @app.get("/clients", response_model=ClientRead)
+    def find_client_by_phone(
+        phone: Annotated[
+            str,
+            Query(min_length=10, max_length=16, pattern=PHONE_PATTERN),
+        ],
+        session: DbSession,
+    ):
+        client = session.scalar(
+            select(Client)
+            .options(selectinload(Client.memberships).joinedload(Membership.plan))
+            .where(Client.phone == phone)
+        )
+        if client is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Клиент не найден")
+        return client_response(client)
+
     @app.get("/clients/{id}", response_model=ClientRead)
     def get_client(id: int, session: DbSession):
         client = session.scalar(
@@ -124,13 +152,7 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
         )
         if client is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Клиент не найден")
-        membership = active_membership_for(client, utc_now().date())
-        return ClientRead(
-            id=client.id,
-            name=client.name,
-            phone=client.phone,
-            active_membership=active_membership_response(membership) if membership else None,
-        )
+        return client_response(client)
 
     @app.post(
         "/clients/{id}/memberships",

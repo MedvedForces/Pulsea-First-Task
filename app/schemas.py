@@ -2,6 +2,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+PHONE_PATTERN = r"^\+?[1-9][0-9]{8,15}$"
+
 
 class ClientCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
