@@ -115,12 +115,12 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
             active_membership=None,
         )
 
-    @app.get("/clients/{client_id}", response_model=ClientRead)
-    def get_client(client_id: int, session: DbSession):
+    @app.get("/clients/{id}", response_model=ClientRead)
+    def get_client(id: int, session: DbSession):
         client = session.scalar(
             select(Client)
             .options(selectinload(Client.memberships).joinedload(Membership.plan))
-            .where(Client.id == client_id)
+            .where(Client.id == id)
         )
         if client is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Клиент не найден")
@@ -133,15 +133,15 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
         )
 
     @app.post(
-        "/clients/{client_id}/memberships",
+        "/clients/{id}/memberships",
         response_model=MembershipRead,
         status_code=status.HTTP_201_CREATED,
     )
-    def purchase_membership(client_id: int, payload: MembershipCreate, session: DbSession):
+    def purchase_membership(id: int, payload: MembershipCreate, session: DbSession):
         client = session.scalar(
             select(Client)
             .options(selectinload(Client.memberships).joinedload(Membership.plan))
-            .where(Client.id == client_id)
+            .where(Client.id == id)
         )
         if client is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Клиент не найден")
@@ -169,15 +169,15 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
         return membership_response(membership)
 
     @app.post(
-        "/clients/{client_id}/visits",
+        "/clients/{id}/visits",
         response_model=VisitRead,
         status_code=status.HTTP_201_CREATED,
     )
-    def record_visit(client_id: int, session: DbSession):
+    def record_visit(id: int, session: DbSession):
         client = session.scalar(
             select(Client)
             .options(selectinload(Client.memberships).joinedload(Membership.plan))
-            .where(Client.id == client_id)
+            .where(Client.id == id)
         )
         if client is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Клиент не найден")
@@ -199,14 +199,14 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
             remaining_visits=membership.remaining_visits,
         )
 
-    @app.get("/clients/{client_id}/visits", response_model=list[VisitHistoryRead])
-    def list_visits(client_id: int, session: DbSession):
-        if session.get(Client, client_id) is None:
+    @app.get("/clients/{id}/visits", response_model=list[VisitHistoryRead])
+    def list_visits(id: int, session: DbSession):
+        if session.get(Client, id) is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Клиент не найден")
         visits = session.scalars(
             select(Visit)
             .join(Membership)
-            .where(Membership.client_id == client_id)
+            .where(Membership.client_id == id)
             .order_by(Visit.visited_at.desc(), Visit.id.desc())
         ).all()
         return [

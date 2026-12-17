@@ -102,6 +102,15 @@ def test_plans_are_created_at_startup(client: TestClient):
     assert [plan["id"] for plan in response.json()] == [1, 2, 3]
 
 
+def test_client_routes_use_id_path_parameter(client: TestClient):
+    paths = client.get("/openapi.json").json()["paths"]
+
+    assert "/clients/{id}" in paths
+    assert "/clients/{id}/memberships" in paths
+    assert "/clients/{id}/visits" in paths
+    assert "/clients/{client_id}" not in paths
+
+
 def test_membership_is_inactive_after_expiration_date():
     purchase_date = date(2026, 1, 1)
     membership = Membership(
