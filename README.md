@@ -1,7 +1,5 @@
 # Pulsea Membership API
 
-Небольшой backend для регистрации клиентов фитнес-клуба, продажи абонементов и учёта посещений. Используются FastAPI, Pydantic, SQLAlchemy и SQLite.
-
 ## Запуск локально
 
 Требуется Python 3.10 или новее.
@@ -13,26 +11,54 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-При запуске создаются SQLite-файл `pulsea.db` и три тарифа:
 
-| ID | Тариф | Занятия | Срок | Цена |
-|---:|---|---:|---:|---:|
-| 1 | Разовое | 1 | 7 дней | 1 000 ₽ |
-| 2 | 8 занятий | 8 | 30 дней | 6 000 ₽ |
-| 3 | Безлимит | Без ограничений | 30 дней | 9 000 ₽ |
 
-## API
+Уточнение по реализации:
 
-- `GET /plans` — список тарифов.
-- `POST /clients` — создать клиента (`name`, `phone`).
-- `GET /clients/{id}` — данные клиента и активный абонемент либо `null`.
-- `POST /clients/{id}/memberships` — купить тариф (`plan_id`).
-- `POST /clients/{id}/visits` — записать посещение и вернуть остаток занятий.
-- `GET /clients/{id}/visits` — история посещений, новые сначала.
+1) Не активный абонемент будет заменен активным при покупке
+2) Если у клиента тариф безлимит, при ответе в поле days у REST будет лежать null
 
-Абонемент активен до даты покупки плюс число дней тарифа включительно; для тарифов с лимитом должны оставаться занятия. У клиента может быть только один активный абонемент. У безлимитного тарифа остаток занятий равен `null`.
+Свагер документация: `http://127.0.0.1:8000/docs`.
 
-Интерактивная документация доступна по адресу `http://127.0.0.1:8000/docs`.
+## Примеры запросов в PowerShell
+
+Для PowerShell используйте `Invoke-RestMethod` и `ConvertTo-Json`: так тело запроса корректно передаётся как JSON без ручного экранирования кавычек.
+
+Получить список тарифов:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/plans" -Method Get
+```
+
+Создать клиента:
+
+```powershell
+$clientBody = @{ name = "Алексей"; phone = "+79991234567" } | ConvertTo-Json
+$client = Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients" `
+  -Method Post -ContentType "application/json" -Body $clientBody
+$clientId = $client.id
+```
+
+Купить тариф с ID `2` для созданного клиента:
+
+```powershell
+$membershipBody = @{ plan_id = 2 } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId/memberships" `
+  -Method Post -ContentType "application/json" -Body $membershipBody
+```
+
+Отметить посещение:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId/visits" -Method Post
+```
+
+Получить клиента и историю посещений:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId" -Method Get
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId/visits" -Method Get
+```
 
 ## Тесты
 
