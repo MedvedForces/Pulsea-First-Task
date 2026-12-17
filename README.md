@@ -20,44 +20,39 @@ uvicorn app.main:app --reload
 
 Свагер документация: `http://127.0.0.1:8000/docs`.
 
-## Примеры запросов в PowerShell
+## Примеры запросов через `curl.exe` в PowerShell
 
-Для PowerShell используйте `Invoke-RestMethod` и `ConvertTo-Json`: так тело запроса корректно передаётся как JSON без ручного экранирования кавычек.
+В URL вместо `1` укажите ID клиента, полученный при регистрации.
 
 Получить список тарифов:
 
 ```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/plans" -Method Get
+curl.exe --% http://127.0.0.1:8000/plans
 ```
 
 Создать клиента:
 
 ```powershell
-$clientBody = @{ name = "Алексей"; phone = "+79991234567" } | ConvertTo-Json
-$client = Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients" `
-  -Method Post -ContentType "application/json" -Body $clientBody
-$clientId = $client.id
+curl.exe --% -X POST http://127.0.0.1:8000/clients -H "Content-Type: application/json" -d "{\"name\":\"Alexey\",\"phone\":\"+79991234567\"}"
 ```
 
-Купить тариф с ID `2` для созданного клиента:
+Купить тариф с ID `2`:
 
 ```powershell
-$membershipBody = @{ plan_id = 2 } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId/memberships" `
-  -Method Post -ContentType "application/json" -Body $membershipBody
+curl.exe --% -X POST http://127.0.0.1:8000/clients/1/memberships -H "Content-Type: application/json" -d "{\"plan_id\":2}"
 ```
 
 Отметить посещение:
 
 ```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId/visits" -Method Post
+curl.exe --% -X POST http://127.0.0.1:8000/clients/1/visits
 ```
 
 Получить клиента и историю посещений:
 
 ```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId" -Method Get
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/clients/$clientId/visits" -Method Get
+curl.exe --% http://127.0.0.1:8000/clients/1
+curl.exe --% http://127.0.0.1:8000/clients/1/visits
 ```
 
 ## Тесты
