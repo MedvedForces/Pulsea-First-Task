@@ -97,6 +97,14 @@ def test_find_client_by_phone(client: TestClient):
     assert invalid.status_code == 422
 
 
+def test_phone_query_has_no_format_constraints_in_openapi(client: TestClient):
+    parameter = client.get("/openapi.json").json()["paths"]["/clients"]["get"]["parameters"][0]
+
+    assert parameter["name"] == "phone"
+    assert parameter["in"] == "query"
+    assert not {"minLength", "maxLength", "pattern"} & parameter["schema"].keys()
+
+
 def test_membership_is_inactive_after_expiration_date(): # Проверка дэдлайна абонемента
     purchase_date = date(2026, 1, 1)
     membership = Membership(

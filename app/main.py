@@ -16,9 +16,9 @@ from app.schemas import (
     MembershipCreate,
     MembershipRead,
     PlanRead,
-    PHONE_PATTERN,
     VisitHistoryRead,
     VisitRead,
+    is_valid_phone,
 )
 
 
@@ -128,12 +128,14 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
 
     @app.get("/clients", response_model=ClientRead)
     def find_client_by_phone(
-        phone: Annotated[
-            str,
-            Query(min_length=10, max_length=16, pattern=PHONE_PATTERN),
-        ],
+        phone: Annotated[str, Query()],
         session: DbSession,
     ):
+        if not is_valid_phone(phone):
+            raise HTTPException(
+                status_code=422,
+                detail="Телефон должен быть в международном формате",
+            )
         client = session.scalar(
             select(Client)
             .options(selectinload(Client.memberships).joinedload(Membership.plan))

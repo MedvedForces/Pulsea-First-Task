@@ -2,7 +2,12 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-PHONE_PATTERN = r"^\+?[1-9][0-9]{8,15}$"
+
+def is_valid_phone(value: str) -> bool:
+    if not 10 <= len(value) <= 16:
+        return False
+    digits = value[1:] if value.startswith("+") else value
+    return bool(digits) and digits.isascii() and digits.isdecimal() and digits[0] != "0"
 
 
 class ClientCreate(BaseModel):
@@ -20,11 +25,7 @@ class ClientCreate(BaseModel):
     @field_validator("phone")
     @classmethod
     def phone_must_have_valid_format(cls, value: str) -> str:
-        if value[0] == "+":
-            digits = value[1:]
-        else:
-            digits = value
-        if not digits.isascii() or not digits.isdecimal() or not digits or digits[0] == "0":
+        if not is_valid_phone(value):
             raise ValueError("Телефон должен быть в международном формате")
         return value
 
