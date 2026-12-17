@@ -85,6 +85,10 @@ def test_client_view_and_visit_history(client: TestClient):
     history = client.get(f"/clients/{client_id}/visits")
 
     assert client_response.status_code == 200
+    assert "id" not in client_response.json()["active_membership"]
+    assert "plan" not in client_response.json()["active_membership"]
+    assert client_response.json()["active_membership"]["plan_name"] == "8 занятий"
+    assert client_response.json()["active_membership"]["plan_id"] == 2
     assert client_response.json()["active_membership"]["remaining_visits"] == 6
     assert history.status_code == 200
     assert len(history.json()) == 2

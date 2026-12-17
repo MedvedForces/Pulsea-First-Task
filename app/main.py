@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.database import Base, create_database, get_session
 from app.models import Client, Membership, Plan, Visit
 from app.schemas import (
+    ActiveMembershipDetails,
     ClientCreate,
     ClientRead,
     MembershipCreate,
@@ -50,6 +51,19 @@ def membership_response(membership: Membership) -> MembershipRead:
     return MembershipRead(
         id=membership.id,
         plan=membership.plan,
+        purchased_at=membership.purchased_at,
+        expires_at=membership_expiration(membership),
+        remaining_visits=membership.remaining_visits,
+    )
+
+
+def active_membership_response(membership: Membership) -> ActiveMembershipDetails:
+    return ActiveMembershipDetails(
+        plan_id=membership.plan.id,
+        plan_name=membership.plan.name,
+        visits_limit=membership.plan.visits_limit,
+        duration_days=membership.plan.duration_days,
+        price=membership.plan.price,
         purchased_at=membership.purchased_at,
         expires_at=membership_expiration(membership),
         remaining_visits=membership.remaining_visits,
@@ -115,7 +129,7 @@ def create_app(database_url: str = "sqlite:///./pulsea.db") -> FastAPI:
             id=client.id,
             name=client.name,
             phone=client.phone,
-            active_membership=membership_response(membership) if membership else None,
+            active_membership=active_membership_response(membership) if membership else None,
         )
 
     @app.post(
